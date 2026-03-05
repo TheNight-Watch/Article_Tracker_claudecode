@@ -641,3 +641,43 @@ body {
   flex-wrap: wrap;
   flex-shrink: 0;
 }
+
+/* ─── Notes Textarea ──────────────────────────────────────────── */
+.drawer-notes-input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-family: var(--font);
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface);
+  resize: vertical;
+  min-height: 80px;
+  outline: none;
+  transition: border-color 0.12s;
+}
+.drawer-notes-input:focus {
+  border-color: var(--indigo);
+}
+.drawer-notes-input::placeholder {
+  color: var(--text-4);
+}
+
+.drawer-notes-status {
+  font-size: 10px;
+  color: var(--text-4);
+  display: block;
+  margin-top: 4px;
+  min-height: 14px;
+}
+
+/* ─── Danger Button ───────────────────────────────────────────── */
+.btn-danger {
+  color: var(--red);
+}
+.btn-danger:hover {
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--red);
+}

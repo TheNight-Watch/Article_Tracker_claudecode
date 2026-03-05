@@ -58,6 +58,7 @@ export function parseNotionPage(page) {
     favorite: props.Favorite?.checkbox || false,
     author: props.Author?.rich_text?.[0]?.plain_text || '',
     excerpt: props.Excerpt?.rich_text?.[0]?.plain_text || '',
+    notes: props.Notes?.rich_text?.[0]?.plain_text || '',
   };
 }
 
@@ -226,7 +227,7 @@ export async function updateArticleStatus(pageId, status) {
     Status: { select: { name: status } },
   };
 
-  if (status === STATUS.READ) {
+  if (status === STATUS.ARCHIVED) {
     properties['Read At'] = { date: { start: toNotionDate() } };
   }
 
@@ -240,6 +241,39 @@ export async function toggleFavorite(pageId, isFavorite) {
   return notionFetch(`/pages/${pageId}`, 'PATCH', {
     properties: {
       Favorite: { checkbox: isFavorite },
+    },
+  });
+}
+
+/**
+ * Sync user notes to Notion page and archive the article.
+ * Called when user clicks "Save to Notion" after reading.
+ */
+export async function syncNotesAndArchive(pageId, notes) {
+  const properties = {
+    Status: { select: { name: STATUS.ARCHIVED } },
+    'Read At': { date: { start: toNotionDate() } },
+  };
+
+  if (notes && notes.trim()) {
+    properties.Notes = {
+      rich_text: [{ text: { content: notes.slice(0, 2000) } }],
+    };
+  }
+
+  return notionFetch(`/pages/${pageId}`, 'PATCH', { properties });
+}
+
+/**
+ * Archive article as not interested.
+ */
+export async function markNotInterested(pageId) {
+  return notionFetch(`/pages/${pageId}`, 'PATCH', {
+    properties: {
+      Status: { select: { name: STATUS.ARCHIVED } },
+      Notes: {
+        rich_text: [{ text: { content: '[Not Interested]' } }],
+      },
     },
   });
 }
@@ -351,7 +385,6 @@ export async function getReadingStats() {
     total: allArticles.length,
     unread: 0,
     reading: 0,
-    read: 0,
     archived: 0,
     readThisWeek: 0,
     readThisMonth: 0,
@@ -372,7 +405,6 @@ export async function getReadingStats() {
 
     if (statusVal === STATUS.UNREAD) stats.unread++;
     else if (statusVal === STATUS.READING) stats.reading++;
-    else if (statusVal === STATUS.READ) stats.read++;
     else if (statusVal === STATUS.ARCHIVED) stats.archived++;
 
     if (score != null) {

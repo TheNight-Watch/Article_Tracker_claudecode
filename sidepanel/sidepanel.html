@@ -54,7 +54,6 @@
     <button class="tab active" data-tab="all">All</button>
     <button class="tab" data-tab="unread">Unread</button>
     <button class="tab" data-tab="reading">Reading</button>
-    <button class="tab" data-tab="read">Read</button>
     <button class="tab" data-tab="archived">Archived</button>
   </div>
 
@@ -68,9 +67,9 @@
     </div>
     <div class="toolbar-row">
       <select id="sort-select" class="filter-select">
+        <option value="score-desc">Highest Score</option>
         <option value="saved-desc">Newest</option>
         <option value="saved-asc">Oldest</option>
-        <option value="score-desc">Highest Score</option>
         <option value="score-asc">Lowest Score</option>
         <option value="readtime-asc">Quick Reads</option>
       </select>
@@ -175,13 +174,19 @@
         <h3 class="drawer-section-title">Tags</h3>
         <div class="drawer-tags" id="drawer-tags"></div>
       </div>
+
+      <div id="drawer-notes-wrap" class="drawer-section">
+        <h3 class="drawer-section-title">My Notes</h3>
+        <textarea id="drawer-notes" class="drawer-notes-input"
+          placeholder="Write your notes here..." rows="4"></textarea>
+        <span class="drawer-notes-status" id="drawer-notes-status"></span>
+      </div>
     </div>
 
     <div class="drawer-actions">
-      <button id="drawer-btn-read" class="btn btn-primary btn-sm">Mark Read</button>
-      <button id="drawer-btn-reading" class="btn btn-secondary btn-sm">Mark Reading</button>
-      <button id="drawer-btn-archive" class="btn btn-secondary btn-sm">Archive</button>
-      <a id="drawer-btn-notion" class="btn btn-ghost btn-sm" href="#" target="_blank">Open in Notion</a>
+      <button id="drawer-btn-read-article" class="btn btn-primary btn-sm">Read Article</button>
+      <button id="drawer-btn-sync-notion" class="btn btn-secondary btn-sm">Save to Notion</button>
+      <button id="drawer-btn-not-interested" class="btn btn-ghost btn-sm btn-danger">Not Interested</button>
     </div>
   </div>
 

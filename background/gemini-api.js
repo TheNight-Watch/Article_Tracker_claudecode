@@ -166,28 +166,18 @@ Respond in JSON with these fields: summary, keyInsights, category, suggestedTags
 export async function runAIPipeline(articleData) {
   const { textContent, title, source } = articleData;
 
-  if (!textContent || textContent.length < 100) {
-    return {
-      assessment: {
-        valueScore: 5,
-        noveltyLevel: NOVELTY.INFORMATIVE,
-        nonConsensusPoints: [],
-        reasoning: 'Article content too short for assessment',
-        worthReading: true,
-        priority: 'Medium',
-      },
-      summary: null,
-    };
-  }
+  // Always run AI assessment — even for short/empty content,
+  // the AI can evaluate based on title and source alone.
+  const contentForAI = textContent || '';
 
-  // Phase A: Assessment
-  const assessment = await assessArticle(textContent, title, source);
+  // Phase A: Assessment (always runs)
+  const assessment = await assessArticle(contentForAI, title, source);
 
   // Phase B: Summary (only if worth reading, i.e. score >= 5)
   let summary = null;
   if (assessment.worthReading) {
     try {
-      summary = await summarizeArticle(textContent, title, source);
+      summary = await summarizeArticle(contentForAI, title, source);
     } catch (err) {
       console.error('Summary generation failed:', err);
       // Assessment still succeeded, so we return partial results

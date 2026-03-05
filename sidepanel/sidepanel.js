@@ -6,10 +6,10 @@ import { parseNotionPage } from '../background/notion-api.js';
 // ─── State ────────────────────────────────────────────────────
 
 let state = {
-  activeTab: 'all',      // all|unread|reading|read|archived
+  activeTab: 'all',      // all|unread|reading|archived
   articles: [],
   searchQuery: '',
-  sortBy: 'saved-desc',  // saved-desc|saved-asc|score-desc|score-asc|readtime-asc
+  sortBy: 'score-desc',  // score-desc is now default
   filterCategory: '',
   nextCursor: null,
   hasMore: false,
@@ -22,12 +22,14 @@ let drawerArticle = null;
 // Long-lived port to background for push updates
 let bgPort = null;
 
-// Tab → status mapping
+// Notes auto-save debounce timer
+let notesSaveTimeout = null;
+
+// Tab → status mapping (3-state model: no "read")
 const TAB_STATUS = {
   all: '',
   unread: 'Unread',
   reading: 'Reading',
-  read: 'Read',
   archived: 'Archived',
 };
 
@@ -220,15 +222,91 @@ function setupEventListeners() {
   document.getElementById('drawer-close').addEventListener('click', closeDrawer);
   document.getElementById('drawer-overlay').addEventListener('click', closeDrawer);
 
-  // Drawer action buttons
-  document.getElementById('drawer-btn-read').addEventListener('click', () => {
-    if (drawerArticle) updateArticleStatus(drawerArticle.id, STATUS.READ);
+  // ─── Drawer Action Buttons (new reading flow) ────────────────
+
+  // Read Article — opens original URL in new tab
+  document.getElementById('drawer-btn-read-article').addEventListener('click', () => {
+    if (drawerArticle?.url) {
+      chrome.tabs.create({ url: drawerArticle.url });
+      // Auto-set to Reading if currently Unread
+      if (drawerArticle.status === STATUS.UNREAD) {
+        updateArticleStatus(drawerArticle.id, STATUS.READING, false);
+        drawerArticle.status = STATUS.READING;
+      }
+    }
   });
-  document.getElementById('drawer-btn-reading').addEventListener('click', () => {
-    if (drawerArticle) updateArticleStatus(drawerArticle.id, STATUS.READING);
+
+  // Save to Notion — sync notes + archive
+  document.getElementById('drawer-btn-sync-notion').addEventListener('click', async () => {
+    if (!drawerArticle) return;
+    const notes = document.getElementById('drawer-notes').value || '';
+    const btn = document.getElementById('drawer-btn-sync-notion');
+    btn.textContent = 'Saving...';
+    btn.disabled = true;
+    try {
+      await chrome.runtime.sendMessage({
+        type: MSG.SYNC_TO_NOTION,
+        pageId: drawerArticle.id,
+        notes,
+      });
+      // Update local state
+      drawerArticle.status = STATUS.ARCHIVED;
+      const articleId = drawerArticle.id;
+      closeDrawer();
+      // Remove card from current view if on non-archived tab
+      const tabStatus = TAB_STATUS[state.activeTab];
+      if (tabStatus && tabStatus !== STATUS.ARCHIVED) {
+        removeCardAnimated(articleId);
+      }
+      loadStats();
+    } catch (err) {
+      console.error('Failed to sync to Notion:', err);
+    } finally {
+      btn.textContent = 'Save to Notion';
+      btn.disabled = false;
+    }
   });
-  document.getElementById('drawer-btn-archive').addEventListener('click', () => {
-    if (drawerArticle) updateArticleStatus(drawerArticle.id, STATUS.ARCHIVED);
+
+  // Not Interested — archive with negative feedback
+  document.getElementById('drawer-btn-not-interested').addEventListener('click', async () => {
+    if (!drawerArticle) return;
+    try {
+      const articleId = drawerArticle.id;
+      await chrome.runtime.sendMessage({
+        type: MSG.NOT_INTERESTED,
+        pageId: articleId,
+      });
+      drawerArticle.status = STATUS.ARCHIVED;
+      closeDrawer();
+      const tabStatus = TAB_STATUS[state.activeTab];
+      if (tabStatus && tabStatus !== STATUS.ARCHIVED) {
+        removeCardAnimated(articleId);
+      }
+      loadStats();
+    } catch (err) {
+      console.error('Failed to mark not interested:', err);
+    }
+  });
+
+  // Notes auto-save (debounced, 1s)
+  document.getElementById('drawer-notes').addEventListener('input', (e) => {
+    clearTimeout(notesSaveTimeout);
+    const statusEl = document.getElementById('drawer-notes-status');
+    statusEl.textContent = '';
+    notesSaveTimeout = setTimeout(async () => {
+      if (!drawerArticle) return;
+      try {
+        await chrome.runtime.sendMessage({
+          type: MSG.SAVE_NOTES,
+          pageId: drawerArticle.id,
+          notes: e.target.value,
+        });
+        statusEl.textContent = 'Saved';
+        setTimeout(() => { statusEl.textContent = ''; }, 2000);
+      } catch {
+        statusEl.textContent = 'Save failed';
+      }
+    }, 1000);
   });
 }
 
@@ -347,12 +425,6 @@ function createCard(article) {
 
   const summaryText = article.summary || article.nonConsensusPoints || '';
 
-  const readActionHtml = article.status === STATUS.UNREAD
-    ? `<button class="card-action-btn" data-action="read">Done</button>`
-    : article.status === STATUS.READING
-    ? `<button class="card-action-btn" data-action="read">Finish</button>`
-    : '';
-
   const favClass = article.favorite ? ' active' : '';
 
   card.innerHTML = `
@@ -374,7 +446,6 @@ function createCard(article) {
       </div>
       <div class="card-actions">
         <button class="card-action-btn fav${favClass}" data-action="fav" title="Favorite">&#9829;</button>
-        ${readActionHtml}
         ${article.status !== STATUS.ARCHIVED
           ? `<button class="card-action-btn archive" data-action="archive">Archive</button>`
           : ''}
@@ -397,9 +468,7 @@ function createCard(article) {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const action = btn.dataset.action;
-      if (action === 'read') {
-        updateArticleStatus(article.id, STATUS.READ);
-      } else if (action === 'archive') {
+      if (action === 'archive') {
         updateArticleStatus(article.id, STATUS.ARCHIVED);
       } else if (action === 'fav') {
         toggleFavorite(article, btn);
@@ -412,7 +481,7 @@ function createCard(article) {
 
 // ─── Drawer ───────────────────────────────────────────────────
 
-function openDrawer(article) {
+async function openDrawer(article) {
   drawerArticle = article;
 
   // Score
@@ -488,11 +557,12 @@ function openDrawer(article) {
     tagsWrap.classList.add('hidden');
   }
 
-  // Open in Notion link
-  const notionBtn = document.getElementById('drawer-btn-notion');
-  // Construct Notion page URL from page ID
-  const cleanId = article.id.replace(/-/g, '');
-  notionBtn.href = `https://notion.so/${cleanId}`;
+  // Load saved notes (from local storage first, then from Notion data)
+  const notesTextarea = document.getElementById('drawer-notes');
+  const notesStatus = document.getElementById('drawer-notes-status');
+  notesStatus.textContent = '';
+  const savedNotes = await storage.getNotes(article.id);
+  notesTextarea.value = savedNotes || article.notes || '';
 
   // Show drawer with animation
   document.getElementById('drawer').classList.add('open');
@@ -511,6 +581,18 @@ function setSection(wrapId, contentId, text) {
 }
 
 function closeDrawer() {
+  // Flush unsaved notes before closing
+  if (drawerArticle) {
+    clearTimeout(notesSaveTimeout);
+    const notes = document.getElementById('drawer-notes').value;
+    if (notes) {
+      chrome.runtime.sendMessage({
+        type: MSG.SAVE_NOTES,
+        pageId: drawerArticle.id,
+        notes,
+      });
+    }
+  }
   document.getElementById('drawer').classList.remove('open');
   document.getElementById('drawer-overlay').classList.remove('open');
   drawerArticle = null;
@@ -537,21 +619,28 @@ async function updateArticleStatus(pageId, newStatus, removeCard = true) {
     if (removeCard) {
       const tabStatus = TAB_STATUS[state.activeTab];
       if (tabStatus && tabStatus !== newStatus) {
-        const card = $list.querySelector(`[data-id="${pageId}"]`);
-        if (card) {
-          card.classList.add('slide-out');
-          setTimeout(() => {
-            card.remove();
-            state.articles = state.articles.filter((a) => a.id !== pageId);
-            if ($list.children.length === 0) showState('empty');
-          }, 200);
-        }
+        removeCardAnimated(pageId);
       }
     }
 
     loadStats();
   } catch (err) {
     console.error('Failed to update status:', err);
+  }
+}
+
+/**
+ * Animate a card sliding out and remove it from the DOM + state.
+ */
+function removeCardAnimated(pageId) {
+  const card = $list.querySelector(`[data-id="${pageId}"]`);
+  if (card) {
+    card.classList.add('slide-out');
+    setTimeout(() => {
+      card.remove();
+      state.articles = state.articles.filter((a) => a.id !== pageId);
+      if ($list.children.length === 0) showState('empty');
+    }, 200);
   }
 }
 

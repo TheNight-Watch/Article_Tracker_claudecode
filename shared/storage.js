@@ -113,6 +113,24 @@ export const storage = {
     return this.set(STORAGE_KEYS.READ_EVENTS, events);
   },
 
+  // Article notes (local storage before Notion sync)
+  async getNotes(pageId) {
+    const allNotes = (await this.get(STORAGE_KEYS.ARTICLE_NOTES)) || {};
+    return allNotes[pageId] || '';
+  },
+
+  async setNotes(pageId, text) {
+    const allNotes = (await this.get(STORAGE_KEYS.ARTICLE_NOTES)) || {};
+    allNotes[pageId] = text;
+    return this.set(STORAGE_KEYS.ARTICLE_NOTES, allNotes);
+  },
+
+  async deleteNotes(pageId) {
+    const allNotes = (await this.get(STORAGE_KEYS.ARTICLE_NOTES)) || {};
+    delete allNotes[pageId];
+    return this.set(STORAGE_KEYS.ARTICLE_NOTES, allNotes);
+  },
+
   /**
    * Calculate reading velocity: articles read per week over the last 4 weeks.
    * Returns a number (can be fractional).

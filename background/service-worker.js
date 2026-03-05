@@ -5,6 +5,8 @@ import {
   updatePageWithAssessment,
   updatePageWithSummary,
   updateArticleStatus,
+  syncNotesAndArchive,
+  markNotInterested,
   toggleFavorite,
   checkDuplicate,
   queryArticles,
@@ -156,6 +158,15 @@ async function handleMessage(message, sender) {
 
     case MSG.LEARN_PREFERENCES:
       return handleLearnPreferences();
+
+    case MSG.SYNC_TO_NOTION:
+      return handleSyncToNotion(message.pageId, message.notes);
+
+    case MSG.SAVE_NOTES:
+      return handleSaveNotes(message.pageId, message.notes);
+
+    case MSG.NOT_INTERESTED:
+      return handleNotInterested(message.pageId);
 
     default:
       return { error: `Unknown message type: ${message.type}` };
@@ -328,12 +339,8 @@ async function handleUpdateStatus(pageId, status) {
   // Look up cached article metadata for feedback
   const meta = articleMetaCache[pageId] || {};
 
-  // Track implicit feedback
-  if (status === STATUS.READ) {
-    await trackFeedback('read', meta);
-    // Record read event for velocity tracking
-    await storage.recordReadEvent();
-  } else if (status === STATUS.ARCHIVED) {
+  // Track implicit feedback for generic archive
+  if (status === STATUS.ARCHIVED) {
     await trackFeedback('archived_unread', meta);
   }
 
@@ -431,6 +438,52 @@ async function handleLearnPreferences() {
   } catch (err) {
     return { success: false, reason: err.message };
   }
+}
+
+// ─── Reading Flow Handlers ────────────────────────────────────
+
+/**
+ * Sync notes to Notion and archive the article (user finished reading).
+ */
+async function handleSyncToNotion(pageId, notes) {
+  await syncNotesAndArchive(pageId, notes);
+
+  // Track positive feedback (user read the article)
+  const meta = articleMetaCache[pageId] || {};
+  await trackFeedback('read', meta);
+  await storage.recordReadEvent();
+
+  // Clean up local notes
+  await storage.deleteNotes(pageId);
+
+  // Invalidate cache
+  await storage.remove('articleCache');
+
+  return { success: true };
+}
+
+/**
+ * Save notes locally (auto-save from textarea).
+ */
+async function handleSaveNotes(pageId, notes) {
+  await storage.setNotes(pageId, notes);
+  return { success: true };
+}
+
+/**
+ * Mark article as not interested and archive.
+ */
+async function handleNotInterested(pageId) {
+  await markNotInterested(pageId);
+
+  // Track strong negative feedback
+  const meta = articleMetaCache[pageId] || {};
+  await trackFeedback('not_interested', meta);
+
+  // Invalidate cache
+  await storage.remove('articleCache');
+
+  return { success: true };
 }
 
 // ─── Options Page Handlers ────────────────────────────────────
@@ -538,6 +591,7 @@ async function handleCreateDatabase(token) {
           Reasoning: { rich_text: {} },
           Excerpt: { rich_text: {} },
           Author: { rich_text: {} },
+          Notes: { rich_text: {} },
           'Value Score': { number: {} },
           'Novelty Level': {
             select: {
@@ -583,7 +637,6 @@ async function handleCreateDatabase(token) {
               options: [
                 { name: 'Unread', color: 'red' },
                 { name: 'Reading', color: 'yellow' },
-                { name: 'Read', color: 'green' },
                 { name: 'Archived', color: 'gray' },
               ],
             },

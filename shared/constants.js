@@ -1,8 +1,7 @@
-// Article status values
+// Article status values (3-state model: Unread → Reading → Archived)
 export const STATUS = {
   UNREAD: 'Unread',
   READING: 'Reading',
-  READ: 'Read',
   ARCHIVED: 'Archived',
 };
 
@@ -80,6 +79,7 @@ export const STORAGE_KEYS = {
   ARTICLE_CACHE: 'articleCache',
   REMINDER_SETTINGS: 'reminderSettings',
   READ_EVENTS: 'readEvents',
+  ARTICLE_NOTES: 'articleNotes',
 };
 
 // Expertise areas for user profile
@@ -117,4 +117,8 @@ export const MSG = {
   OPEN_SIDEPANEL: 'OPEN_SIDEPANEL',
   REFRESH_ARTICLES: 'REFRESH_ARTICLES',
   LEARN_PREFERENCES: 'LEARN_PREFERENCES',
+  // New in v3 — reading flow
+  SYNC_TO_NOTION: 'SYNC_TO_NOTION',
+  SAVE_NOTES: 'SAVE_NOTES',
+  NOT_INTERESTED: 'NOT_INTERESTED',
 };
