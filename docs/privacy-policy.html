@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Article Tracker — Privacy Policy</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      color: #1a1a1a;
+      background: #fafafa;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 48px 40px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+      color: #111;
+    }
+    .updated {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 32px;
+    }
+    h2 {
+      font-size: 20px;
+      margin-top: 32px;
+      margin-bottom: 12px;
+      color: #222;
+    }
+    p, li {
+      font-size: 15px;
+      color: #333;
+      margin-bottom: 12px;
+    }
+    ul {
+      padding-left: 24px;
+      margin-bottom: 16px;
+    }
+    li { margin-bottom: 6px; }
+    a { color: #2563eb; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .highlight {
+      background: #f0fdf4;
+      border-left: 3px solid #22c55e;
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin: 20px 0;
+    }
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 13px;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Privacy Policy</h1>
+    <p class="updated">Last updated: March 5, 2026</p>
+
+    <div class="highlight">
+      <strong>Summary:</strong> Article Tracker does not collect, store, or transmit any personal data to our servers. All data stays in your browser or goes directly to services you configure (Notion, Gemini).
+    </div>
+
+    <h2>1. Overview</h2>
+    <p>Article Tracker is a Chrome extension that helps you save web articles, get AI-powered assessments, and manage a reading queue. This policy explains what data the extension accesses and how it is used.</p>
+
+    <h2>2. Data We Do NOT Collect</h2>
+    <ul>
+      <li>We do not collect personal information (name, email, etc.)</li>
+      <li>We do not track browsing history or behavior</li>
+      <li>We do not use analytics, telemetry, or tracking scripts</li>
+      <li>We do not have any servers that receive your data</li>
+      <li>We do not sell, share, or transfer any data to third parties</li>
+    </ul>
+
+    <h2>3. Data Stored Locally</h2>
+    <p>The extension uses Chrome's built-in <code>chrome.storage.local</code> API to store:</p>
+    <ul>
+      <li><strong>API Keys</strong> — Your Notion API token and Gemini API key, entered by you in the extension settings. These are stored locally in your browser and never sent to any server other than their respective APIs.</li>
+      <li><strong>Article metadata</strong> — Cached article titles, URLs, scores, and reading notes for the sidepanel queue.</li>
+      <li><strong>User preferences</strong> — Sort order, reading velocity, and preference learning data.</li>
+    </ul>
+    <p>This data never leaves your browser except when sent to the APIs you have configured.</p>
+
+    <h2>4. Third-Party API Communication</h2>
+    <p>When you configure the extension, it communicates directly with:</p>
+    <ul>
+      <li><strong>Notion API</strong> (<code>api.notion.com</code>) — To save articles to your Notion database, update reading status, and sync notes. Uses the API token you provide.</li>
+      <li><strong>Google Gemini API</strong> (<code>generativelanguage.googleapis.com</code>) — To generate AI-powered article assessments and value scores. Uses the API key you provide.</li>
+    </ul>
+    <p>These communications happen directly between your browser and the respective API endpoints. No data passes through any intermediary server controlled by us.</p>
+
+    <h2>5. Page Content Access</h2>
+    <p>The extension uses a content script that runs on pages you visit to extract article content (title, author, text) when you click the extension icon. This content is:</p>
+    <ul>
+      <li>Used only to save the article to your Notion database</li>
+      <li>Sent to the Gemini API for assessment (if configured)</li>
+      <li>Never stored on any external server we control</li>
+      <li>Never shared with any party other than the APIs you configured</li>
+    </ul>
+
+    <h2>6. Permissions Explained</h2>
+    <ul>
+      <li><strong>storage</strong> — Save your settings and article cache locally</li>
+      <li><strong>activeTab</strong> — Access the current tab's content when you click the extension icon</li>
+      <li><strong>tabs</strong> — Open articles in new tabs from the reading queue</li>
+      <li><strong>sidePanel</strong> — Display the reading queue sidebar</li>
+      <li><strong>alarms</strong> — Schedule reading reminders</li>
+      <li><strong>notifications</strong> — Show reading reminder notifications</li>
+      <li><strong>contextMenus</strong> — Add "Save to Article Tracker" to the right-click menu</li>
+      <li><strong>scripting</strong> — Inject the content extraction script into the active tab</li>
+    </ul>
+
+    <h2>7. Data Deletion</h2>
+    <p>You can delete all locally stored data at any time by:</p>
+    <ul>
+      <li>Uninstalling the extension (removes all local data)</li>
+      <li>Clearing extension data via <code>chrome://extensions</code></li>
+    </ul>
+
+    <h2>8. Children's Privacy</h2>
+    <p>This extension is not directed at children under 13 and does not knowingly collect any information from children.</p>
+
+    <h2>9. Changes to This Policy</h2>
+    <p>We may update this privacy policy from time to time. Changes will be reflected in the "Last updated" date above.</p>
+
+    <h2>10. Contact</h2>
+    <p>If you have questions about this privacy policy, please open an issue on our <a href="https://github.com/TheNight-Watch/Article_Tracker_claudecode/issues">GitHub repository</a>.</p>
+  </div>
+
+  <footer>
+    Article Tracker &copy; 2026. Open source on <a href="https://github.com/TheNight-Watch/Article_Tracker_claudecode">GitHub</a>.
+  </footer>
+</body>
+</html>
