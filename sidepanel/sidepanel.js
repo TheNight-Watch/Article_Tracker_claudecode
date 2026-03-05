@@ -9,7 +9,7 @@ let state = {
   activeTab: 'all',      // all|unread|reading|archived
   articles: [],
   searchQuery: '',
-  sortBy: 'score-desc',  // score-desc is now default
+  sortBy: 'saved-desc',  // saved-desc default; score-desc via Notion API drops null-score articles
   filterCategory: '',
   nextCursor: null,
   hasMore: false,

@@ -638,8 +638,14 @@ body {
   border-top: 1px solid var(--border);
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;
   flex-shrink: 0;
+}
+
+.drawer-actions .btn {
+  flex: 1 1 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
 }
 
 /* ─── Notes Textarea ──────────────────────────────────────────── */
