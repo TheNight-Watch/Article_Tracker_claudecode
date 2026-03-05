@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Article Tracker Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+
+<!-- ─── WIZARD MODE ─── -->
+<div id="wizard" class="wizard hidden">
+
+  <!-- Step Indicator -->
+  <div class="step-bar">
+    <div class="step-track">
+      <div class="step-progress" id="step-progress"></div>
+    </div>
+    <div class="step-dots" id="step-dots"></div>
+  </div>
+
+  <!-- Step 1: Welcome -->
+  <div class="wizard-step hidden" id="step-1">
+    <div class="step-icon">&#9881;</div>
+    <h1 class="step-title">Welcome to Article Tracker</h1>
+    <p class="step-desc">Stop drowning in bookmarks. Article Tracker saves articles to Notion and uses Gemini AI to score each one — so you only read what's actually worth your time.</p>
+
+    <div class="feature-list">
+      <div class="feature-item">
+        <span class="feature-icon">&#127775;</span>
+        <div>
+          <strong>AI Value Scoring</strong>
+          <p>Each article gets a 1-10 score based on novelty and relevance to your background.</p>
+        </div>
+      </div>
+      <div class="feature-item">
+        <span class="feature-icon">&#128240;</span>
+        <div>
+          <strong>Pocket-style Queue</strong>
+          <p>Browse, filter, and manage your reading queue directly from the side panel.</p>
+        </div>
+      </div>
+      <div class="feature-item">
+        <span class="feature-icon">&#9200;</span>
+        <div>
+          <strong>Smart Reminders</strong>
+          <p>Get nudged to read when your backlog builds up, with article recommendations.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-actions">
+      <button class="btn btn-primary btn-lg" id="step1-next">Get Started →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Notion Setup -->
+  <div class="wizard-step hidden" id="step-2">
+    <div class="step-icon">&#128218;</div>
+    <h1 class="step-title">Connect Notion</h1>
+    <p class="step-desc">Article Tracker saves articles to a Notion database. You'll need a Notion integration token and a database.</p>
+
+    <div class="field">
+      <label class="field-label">
+        Notion Integration Token
+        <a href="https://www.notion.so/my-integrations" target="_blank" class="help-link">Create one →</a>
+      </label>
+      <input type="password" id="w-notion-token" class="field-input" placeholder="ntn_xxxxxxxxxxxxxxxxxxxxxxxxx">
+      <p class="field-hint">Create an internal integration at notion.so/my-integrations, then paste the token here.</p>
+    </div>
+
+    <div class="field">
+      <label class="field-label">
+        Database ID
+        <a href="#" id="w-help-db" class="help-link">How to find</a>
+      </label>
+      <input type="text" id="w-notion-db" class="field-input" placeholder="32-character database ID">
+      <p class="field-hint">Open your database as a full page. The ID is in the URL after your workspace name.</p>
+    </div>
+
+    <div class="field-row">
+      <button id="w-create-db" class="btn btn-secondary btn-sm">Create Database for Me</button>
+      <button id="w-test-notion" class="btn btn-secondary btn-sm">Test Connection</button>
+    </div>
+    <div id="w-notion-status" class="status-msg"></div>
+
+    <div class="step-actions">
+      <button class="btn btn-ghost" id="step2-back">← Back</button>
+      <button class="btn btn-primary" id="step2-next">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Gemini Setup -->
+  <div class="wizard-step hidden" id="step-3">
+    <div class="step-icon">&#129302;</div>
+    <h1 class="step-title">Connect Gemini AI</h1>
+    <p class="step-desc">Gemini 2.0 Flash analyzes each article's novelty and generates summaries. The free tier supports 1,000 requests/day — more than enough.</p>
+
+    <div class="field">
+      <label class="field-label">
+        Gemini API Key
+        <a href="https://aistudio.google.com/apikey" target="_blank" class="help-link">Get free key →</a>
+      </label>
+      <input type="password" id="w-gemini-key" class="field-input" placeholder="AIzaSy...">
+    </div>
+
+    <div class="field-row">
+      <button id="w-test-gemini" class="btn btn-secondary btn-sm">Test Connection</button>
+    </div>
+    <div id="w-gemini-status" class="status-msg"></div>
+
+    <div class="step-actions">
+      <button class="btn btn-ghost" id="step3-back">← Back</button>
+      <button class="btn btn-primary" id="step3-next">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Reader Profile -->
+  <div class="wizard-step hidden" id="step-4">
+    <div class="step-icon">&#128100;</div>
+    <h1 class="step-title">Your Reader Profile</h1>
+    <p class="step-desc">The AI uses your background to decide what counts as "new insight" vs. "stuff you already know." This dramatically improves scoring accuracy.</p>
+
+    <div class="field">
+      <label class="field-label">Professional Role</label>
+      <input type="text" id="w-role" class="field-input" placeholder="e.g. Full-stack developer, Product Manager, AI researcher">
+    </div>
+
+    <div class="field">
+      <label class="field-label">Areas of Expertise</label>
+      <div class="expertise-grid" id="w-expertise-grid"></div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Topics I Know Well</label>
+      <textarea id="w-familiar" class="field-textarea" rows="2" placeholder="e.g. React, system design, LLM fine-tuning, startup fundraising..."></textarea>
+    </div>
+
+    <div class="step-actions">
+      <button class="btn btn-ghost" id="step4-back">← Back</button>
+      <button class="btn btn-primary" id="step4-next">Next →</button>
+    </div>
+  </div>
+
+  <!-- Step 5: Reminder Settings -->
+  <div class="wizard-step hidden" id="step-5">
+    <div class="step-icon">&#9200;</div>
+    <h1 class="step-title">Smart Reminders</h1>
+    <p class="step-desc">Get nudged to read when your backlog grows, and receive a daily digest with article recommendations.</p>
+
+    <div class="field">
+      <label class="toggle-label">
+        <input type="checkbox" id="w-reminders-enabled" class="toggle-input" checked>
+        <span class="toggle-switch"></span>
+        Enable smart reminders
+      </label>
+    </div>
+
+    <div id="w-reminder-options">
+      <div class="field">
+        <label class="field-label">Daily Digest Time</label>
+        <select id="w-digest-hour" class="field-input field-select">
+          <option value="7">7:00 AM</option>
+          <option value="8">8:00 AM</option>
+          <option value="9" selected>9:00 AM</option>
+          <option value="10">10:00 AM</option>
+          <option value="12">12:00 PM</option>
+          <option value="18">6:00 PM</option>
+          <option value="20">8:00 PM</option>
+          <option value="21">9:00 PM</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Quiet Hours (no notifications)</label>
+        <div class="field-row">
+          <select id="w-quiet-start" class="field-input field-select">
+            <option value="22" selected>10:00 PM</option>
+            <option value="23">11:00 PM</option>
+            <option value="0">12:00 AM</option>
+          </select>
+          <span class="field-sep">to</span>
+          <select id="w-quiet-end" class="field-input field-select">
+            <option value="7">7:00 AM</option>
+            <option value="8" selected>8:00 AM</option>
+            <option value="9">9:00 AM</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-actions">
+      <button class="btn btn-ghost" id="step5-back">← Back</button>
+      <button class="btn btn-primary" id="step5-next">Finish Setup →</button>
+    </div>
+  </div>
+
+  <!-- Step 6: Done -->
+  <div class="wizard-step hidden" id="step-6">
+    <div class="done-check">&#10003;</div>
+    <h1 class="step-title">You're all set!</h1>
+    <p class="step-desc">Article Tracker is ready. Browse to any article and click the extension icon to save it. AI analysis happens automatically in the background.</p>
+
+    <div class="quick-start">
+      <h3 class="quick-start-title">Quick Start</h3>
+      <ol class="quick-start-list">
+        <li>Navigate to any article you want to read</li>
+        <li>Click the Article Tracker icon in the toolbar</li>
+        <li>Click "Save to Notion" — AI will analyze it in ~5 seconds</li>
+        <li>Open the side panel to see your reading queue</li>
+      </ol>
+    </div>
+
+    <div class="step-actions">
+      <button class="btn btn-primary btn-lg" id="step6-sidepanel">Open Side Panel</button>
+      <button class="btn btn-ghost" id="step6-settings">Go to Settings</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ─── SETTINGS MODE ─── -->
+<div id="settings-page" class="container hidden">
+  <div class="settings-header">
+    <h1 class="page-title">Article Tracker Settings</h1>
+    <span id="save-status" class="save-status"></span>
+  </div>
+
+  <!-- API Configuration -->
+  <section class="section">
+    <h2 class="section-title">API Configuration</h2>
+    <p class="section-desc">Connect your Notion workspace and Gemini API.</p>
+
+    <div class="field">
+      <label class="field-label" for="notion-token">
+        Notion Integration Token
+        <a href="https://www.notion.so/my-integrations" target="_blank" class="help-link">Get token</a>
+      </label>
+      <input type="password" id="notion-token" class="field-input" placeholder="ntn_xxxxxxxxxxxxxxxxxxxxxxxxx">
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="notion-db-id">
+        Notion Database ID
+        <a href="#" id="help-db-id" class="help-link">How to find</a>
+      </label>
+      <input type="text" id="notion-db-id" class="field-input" placeholder="32-character database ID">
+      <button id="btn-create-db" class="btn btn-secondary btn-sm" style="margin-top:8px">Create Database for Me</button>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="gemini-key">
+        Gemini API Key
+        <a href="https://aistudio.google.com/apikey" target="_blank" class="help-link">Get key</a>
+      </label>
+      <input type="password" id="gemini-key" class="field-input" placeholder="AIzaSy...">
+    </div>
+
+    <div class="field-row">
+      <button id="btn-test-notion" class="btn btn-secondary btn-sm">Test Notion</button>
+      <button id="btn-test-gemini" class="btn btn-secondary btn-sm">Test Gemini</button>
+      <span id="test-result" class="test-result"></span>
+    </div>
+  </section>
+
+  <!-- Reader Profile -->
+  <section class="section">
+    <h2 class="section-title">Reader Profile</h2>
+    <p class="section-desc">Help the AI understand your background for accurate value scoring.</p>
+
+    <div class="field">
+      <label class="field-label" for="profile-role">Professional Role</label>
+      <input type="text" id="profile-role" class="field-input" placeholder="e.g. Full-stack developer, AI researcher">
+    </div>
+
+    <div class="field">
+      <label class="field-label">Areas of Expertise</label>
+      <div class="expertise-grid" id="expertise-grid"></div>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="profile-familiar">Topics I Know Well</label>
+      <textarea id="profile-familiar" class="field-textarea" rows="3"
+        placeholder="e.g. React, system design, LLM fine-tuning..."></textarea>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="profile-interests">Topics I'm Learning</label>
+      <textarea id="profile-interests" class="field-textarea" rows="3"
+        placeholder="e.g. Rust, biotech, climate tech..."></textarea>
+    </div>
+  </section>
+
+  <!-- Reminder Settings -->
+  <section class="section">
+    <h2 class="section-title">Smart Reminders</h2>
+
+    <div class="field">
+      <label class="toggle-label">
+        <input type="checkbox" id="reminders-enabled" class="toggle-input">
+        <span class="toggle-switch"></span>
+        Enable reading reminders
+      </label>
+    </div>
+
+    <div id="reminder-options">
+      <div class="field">
+        <label class="field-label" for="digest-hour">Daily Digest Time</label>
+        <select id="digest-hour" class="field-input field-select">
+          <option value="7">7:00 AM</option>
+          <option value="8">8:00 AM</option>
+          <option value="9" selected>9:00 AM</option>
+          <option value="10">10:00 AM</option>
+          <option value="12">12:00 PM</option>
+          <option value="18">6:00 PM</option>
+          <option value="20">8:00 PM</option>
+          <option value="21">9:00 PM</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Quiet Hours</label>
+        <div class="field-row">
+          <select id="quiet-start" class="field-input field-select">
+            <option value="22" selected>10:00 PM</option>
+            <option value="23">11:00 PM</option>
+            <option value="0">12:00 AM</option>
+          </select>
+          <span class="field-sep">to</span>
+          <select id="quiet-end" class="field-input field-select">
+            <option value="7">7:00 AM</option>
+            <option value="8" selected>8:00 AM</option>
+            <option value="9">9:00 AM</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="save-bar">
+    <button id="btn-save" class="btn btn-primary">Save Settings</button>
+  </div>
+</div>
+
+<!-- DB Help Modal -->
+<div id="modal-db-help" class="modal hidden">
+  <div class="modal-content">
+    <h3>How to Find Your Database ID</h3>
+    <ol>
+      <li>Open your Notion database as a <strong>full page</strong></li>
+      <li>Look at the browser URL: <code>notion.so/workspace/<strong>abc123...</strong>?v=...</code></li>
+      <li>The 32-character string is the database ID</li>
+    </ol>
+    <p>Don't have a database yet? Click "Create Database for Me."</p>
+    <button class="btn btn-secondary btn-sm" id="btn-close-modal">Got it</button>
+  </div>
+</div>
+
+<script src="options.js"></script>
+</body>
+</html>

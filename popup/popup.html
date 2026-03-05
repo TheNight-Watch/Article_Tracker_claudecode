@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Article Tracker</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- Loading state -->
+  <div id="loading" class="state">
+    <div class="spinner"></div>
+    <p class="state-label">Extracting article...</p>
+  </div>
+
+  <!-- Not configured state -->
+  <div id="not-configured" class="state hidden">
+    <div class="icon-wrap icon-wrap--gear">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+      </svg>
+    </div>
+    <h2>Setup Required</h2>
+    <p>Configure your Notion and Gemini API keys to get started.</p>
+    <button id="btn-open-options" class="btn btn-primary">Open Settings</button>
+  </div>
+
+  <!-- Article preview state -->
+  <div id="article-preview" class="state hidden">
+    <div class="article-header">
+      <div class="source-badge" id="article-source"></div>
+      <div class="not-article-warning hidden" id="not-article-warning">
+        Not a standard article
+      </div>
+    </div>
+
+    <h1 id="article-title" class="article-title"></h1>
+    <p id="article-excerpt" class="article-excerpt"></p>
+
+    <div class="meta-row" id="meta-row">
+      <span id="article-author" class="meta-item"></span>
+      <span id="article-readtime" class="meta-item"></span>
+      <span id="article-words" class="meta-item"></span>
+    </div>
+
+    <!-- Tag selector -->
+    <div class="tags-section">
+      <label class="tags-label">Tags</label>
+      <div id="tag-container" class="tag-container"></div>
+      <input type="text" id="tag-input" class="tag-input" placeholder="Add custom tag (Enter)...">
+    </div>
+
+    <!-- Save button -->
+    <button id="btn-save" class="btn btn-primary btn-save">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+      </svg>
+      Save to Notion
+    </button>
+
+    <!-- Duplicate warning -->
+    <div id="duplicate-warning" class="duplicate-warning hidden">
+      Already saved. <button id="btn-view-existing" class="link-btn">View in Queue</button>
+    </div>
+  </div>
+
+  <!-- Saving state -->
+  <div id="saving" class="state hidden">
+    <div class="spinner"></div>
+    <p class="state-label">Saving to Notion...</p>
+  </div>
+
+  <!-- Success state -->
+  <div id="success" class="state hidden">
+    <div class="success-check">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <h2>Saved to Notion</h2>
+    <div id="ai-status" class="ai-status">
+      <span class="ai-dot"></span>
+      <span id="ai-status-text">AI is analyzing...</span>
+    </div>
+
+    <!-- AI Assessment result (slides in when ready) -->
+    <div id="assessment-result" class="assessment-card hidden">
+      <div class="score-badge" id="score-badge">
+        <span class="score-number" id="score-number"></span>
+        <span class="score-divider">/10</span>
+        <span class="score-label" id="score-label"></span>
+      </div>
+      <p id="assessment-reasoning" class="assessment-reasoning"></p>
+    </div>
+
+    <div class="success-actions">
+      <button id="btn-open-sidepanel" class="btn btn-secondary">Open Queue</button>
+      <button id="btn-close" class="btn btn-ghost">Close</button>
+    </div>
+  </div>
+
+  <!-- Already-saved state -->
+  <div id="already-saved" class="state hidden">
+    <div class="already-saved-header">
+      <div class="check-small">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+      <span>Already in your queue</span>
+    </div>
+
+    <h2 id="existing-title" class="article-title existing-title"></h2>
+
+    <!-- Existing score badge (if assessed) -->
+    <div id="existing-score-wrap" class="existing-score-wrap hidden">
+      <div class="score-badge" id="existing-score-badge">
+        <span class="score-number" id="existing-score-number"></span>
+        <span class="score-divider">/10</span>
+        <span class="score-label" id="existing-score-label"></span>
+      </div>
+    </div>
+
+    <div class="success-actions">
+      <button id="btn-open-queue" class="btn btn-primary">View in Queue</button>
+      <button id="btn-close-saved" class="btn btn-ghost">Close</button>
+    </div>
+  </div>
+
+  <!-- Error state -->
+  <div id="error" class="state hidden">
+    <div class="icon-wrap icon-wrap--error">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+    </div>
+    <h2>Error</h2>
+    <p id="error-message" class="error-message"></p>
+    <button id="btn-retry" class="btn btn-primary">Retry</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

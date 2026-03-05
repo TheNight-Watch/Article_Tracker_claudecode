@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Article Tracker</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-brand">
+      <span class="header-logo">&#9679;</span>
+      <span class="header-title">Article Tracker</span>
+    </div>
+    <div class="header-actions">
+      <button id="btn-refresh" class="icon-btn" title="Refresh">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+          <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+        </svg>
+      </button>
+      <button id="btn-settings" class="icon-btn" title="Settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat">
+      <span class="stat-number" id="stat-unread">-</span>
+      <span class="stat-label">Unread</span>
+    </div>
+    <div class="stat">
+      <span class="stat-number" id="stat-avg-score">-</span>
+      <span class="stat-label">Avg Score</span>
+    </div>
+    <div class="stat">
+      <span class="stat-number" id="stat-high-value">-</span>
+      <span class="stat-label">High Value</span>
+    </div>
+    <div class="stat">
+      <span class="stat-number" id="stat-total">-</span>
+      <span class="stat-label">Total</span>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tabs">
+    <button class="tab active" data-tab="all">All</button>
+    <button class="tab" data-tab="unread">Unread</button>
+    <button class="tab" data-tab="reading">Reading</button>
+    <button class="tab" data-tab="read">Read</button>
+    <button class="tab" data-tab="archived">Archived</button>
+  </div>
+
+  <!-- Toolbar (search + sort + category filter) -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" id="search-input" class="search-input" placeholder="Search articles...">
+    </div>
+    <div class="toolbar-row">
+      <select id="sort-select" class="filter-select">
+        <option value="saved-desc">Newest</option>
+        <option value="saved-asc">Oldest</option>
+        <option value="score-desc">Highest Score</option>
+        <option value="score-asc">Lowest Score</option>
+        <option value="readtime-asc">Quick Reads</option>
+      </select>
+      <select id="category-select" class="filter-select">
+        <option value="">All Categories</option>
+        <option value="Tech">Tech</option>
+        <option value="Science">Science</option>
+        <option value="Business">Business</option>
+        <option value="Design">Design</option>
+        <option value="Culture">Culture</option>
+        <option value="Health">Health</option>
+        <option value="Opinion">Opinion</option>
+        <option value="Tutorial">Tutorial</option>
+        <option value="News">News</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Article List -->
+  <div id="article-list" class="article-list hidden"></div>
+
+  <!-- States -->
+  <div id="state-loading" class="state-container">
+    <div class="sp-spinner"></div>
+    <p class="state-text">Loading articles...</p>
+  </div>
+
+  <div id="state-empty" class="state-container hidden">
+    <div class="empty-icon">&#128240;</div>
+    <p class="state-text">No articles here yet</p>
+    <p class="state-subtext">Save articles using the extension toolbar icon.</p>
+  </div>
+
+  <div id="state-error" class="state-container hidden">
+    <div class="empty-icon">&#9888;</div>
+    <p class="state-text">Failed to load articles</p>
+    <p class="state-subtext" id="error-message"></p>
+    <button id="btn-retry" class="btn btn-secondary">Retry</button>
+  </div>
+
+  <div id="state-not-configured" class="state-container hidden">
+    <div class="empty-icon">&#9881;</div>
+    <p class="state-text">Setup Required</p>
+    <p class="state-subtext">Configure your Notion and Gemini API keys to get started.</p>
+    <button id="btn-nc-settings" class="btn btn-primary">Open Settings</button>
+  </div>
+
+  <!-- Load More -->
+  <div id="load-more" class="load-more hidden">
+    <button id="btn-load-more" class="btn btn-secondary btn-full">Load more articles</button>
+  </div>
+
+  <!-- Detail Drawer -->
+  <div id="drawer-overlay" class="drawer-overlay"></div>
+  <div id="drawer" class="drawer">
+    <div class="drawer-header">
+      <button id="drawer-close" class="icon-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-content">
+      <div class="drawer-score-row">
+        <div class="drawer-score-badge" id="drawer-score"></div>
+        <div class="drawer-novelty" id="drawer-novelty"></div>
+      </div>
+
+      <h2 class="drawer-title" id="drawer-title"></h2>
+
+      <div class="drawer-meta">
+        <a class="drawer-source" id="drawer-source" href="#" target="_blank"></a>
+        <span class="drawer-dot">·</span>
+        <span id="drawer-readtime"></span>
+        <span class="drawer-dot">·</span>
+        <span id="drawer-saved"></span>
+      </div>
+
+      <div id="drawer-reasoning-wrap" class="drawer-section hidden">
+        <h3 class="drawer-section-title">AI Assessment</h3>
+        <p class="drawer-reasoning" id="drawer-reasoning"></p>
+      </div>
+
+      <div id="drawer-summary-wrap" class="drawer-section hidden">
+        <h3 class="drawer-section-title">Summary</h3>
+        <p class="drawer-summary" id="drawer-summary"></p>
+      </div>
+
+      <div id="drawer-insights-wrap" class="drawer-section hidden">
+        <h3 class="drawer-section-title">Key Insights</h3>
+        <ul class="drawer-insights" id="drawer-insights"></ul>
+      </div>
+
+      <div id="drawer-noncon-wrap" class="drawer-section hidden">
+        <h3 class="drawer-section-title">Non-Consensus Points</h3>
+        <p class="drawer-noncon" id="drawer-noncon"></p>
+      </div>
+
+      <div id="drawer-tags-wrap" class="drawer-section hidden">
+        <h3 class="drawer-section-title">Tags</h3>
+        <div class="drawer-tags" id="drawer-tags"></div>
+      </div>
+    </div>
+
+    <div class="drawer-actions">
+      <button id="drawer-btn-read" class="btn btn-primary btn-sm">Mark Read</button>
+      <button id="drawer-btn-reading" class="btn btn-secondary btn-sm">Mark Reading</button>
+      <button id="drawer-btn-archive" class="btn btn-secondary btn-sm">Archive</button>
+      <a id="drawer-btn-notion" class="btn btn-ghost btn-sm" href="#" target="_blank">Open in Notion</a>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
