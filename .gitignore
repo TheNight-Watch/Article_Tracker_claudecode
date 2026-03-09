@@ -7,3 +7,11 @@ dist/
 scripts/test-extension.mjs
 ArticleTracker/
 .claude/
+
+# Build artifacts
+*.zip
+
+# Store assets — debug/test screenshots (keep only promotional ones)
+store-assets/debug-*.png
+store-assets/test-*.png
+store-assets/screenshot-*.png
